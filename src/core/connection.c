@@ -214,7 +214,10 @@ int connection_setup(int fd, protocol_t *protocol) {
   // allocate the default memory
   {
     // allocate in memory +/- 1Mb for the buffers in start
-    pool_alloc(&_buffers_pool, sizeof(buffer_t), 256);
+    int rs = pool_alloc(&_buffers_pool, sizeof(buffer_t), 256);
+    if (rs == BROOK_ERROR) {
+      return BROOK_ERROR;
+    }
   }
 
   // setup the connections manager memory

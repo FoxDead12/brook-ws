@@ -68,11 +68,11 @@ typedef struct {
   unsigned char match_index; // chars of the current literal (method, version) already matched
   unsigned char sub_state;   // url/params: hex digits still owed by a '%'; version: line end position
 
-  unsigned char header_state;  // http_header_e of the header whose value is being read
-  uint32_t header_match_mask;  // known headers still matching the field name read so far
-  uint32_t header_seen_mask;   // known headers already present in this request
-  uint16_t header_bytes;       // bytes of the header block read so far, limited by BROOK_HTTP_HEADER_MAX
-  uint16_t ws;                 // spaces of a header value waiting to see if the value goes on
+  unsigned char header_state; // http_header_e of the header whose value is being read
+  uint32_t header_match_mask; // known headers still matching the field name read so far
+  uint32_t header_seen_mask;  // known headers already present in this request
+  uint16_t header_bytes;      // bytes of the header block read so far, limited by BROOK_HTTP_HEADER_MAX
+  uint16_t ws;                // spaces of a header value waiting to see if the value goes on
 } http_parser_t;
 
 typedef enum {
@@ -102,6 +102,7 @@ typedef struct {
   http_headers_in_t headers_in;
   str_buffer_t body; // Content-Length bytes after the headers, empty when len == 0
   size_t bytes;      // bytes of this request read so far (line + headers + body): what chain_consume frees at the end
+  void *modules_ctx;
 } http_request_t;
 
 typedef struct {
