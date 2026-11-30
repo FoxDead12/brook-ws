@@ -30,4 +30,6 @@ buffer_t *chain_acquire(chain_t *chain);
 void chain_commit(chain_t *chain, size_t n);
 void chain_consume(chain_t *chain, size_t n);
 
+int chain_write(chain_t *chain, const void *data, size_t len);
+
 #endif // BUFFER_H

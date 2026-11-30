@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -100,7 +101,7 @@ int connection_accept(void *ctx) {
 
   // call the protocol
   if (con->protocol->on_open) {
-    int rc = con->protocol->on_open(con);
+    rc = con->protocol->on_open(con);
 
     // check if ok or not
     // TODO: here probably if error append need undu everething because poll will not manage this
@@ -161,6 +162,39 @@ int connection_on_read(void *ctx) {
 int connection_on_write(void *ctx) {
   connection_t *con = (connection_t *)ctx;
   logger_debug("connection_on_write: fd=%d %s:%d", con->fd, con->ip, con->port);
+
+  chain_t *wbuffer = &con->wbuffer;
+
+  // now will write to max of kernel
+  while (wbuffer->head) {
+
+    buffer_t *buffer = wbuffer->head;
+    ssize_t pending = buffer->len - buffer->pos;
+
+    // weee send to socket
+    ssize_t n = write(con->fd, buffer->data + buffer->pos, pending);
+
+    if (n < 0) {
+      if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+        poll_add_events(con->fd, POLLOUT);
+        return BROOK_DONE;
+      } else {
+        return BROOK_CLOSE;
+      }
+    }
+
+    logger_debug("connection_on_write: fd=%d wrote=%zd pending=%zu", con->fd, n, pending);
+
+    // free the chain if buffer was all consumer
+    chain_consume(wbuffer, n);
+
+    if (n < pending) {
+      poll_add_events(con->fd, POLLOUT);
+      return BROOK_DONE;
+    }
+  }
+
+  poll_remove_events(con->fd, POLLOUT);
 
   if (con->protocol->on_write) {
     con->protocol->on_write(con);

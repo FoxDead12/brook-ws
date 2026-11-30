@@ -3,11 +3,17 @@
 #include "core/buffer.h"
 #include "core/connection.h"
 #include "core/str.h"
+#include "core/types.h"
 #include <stddef.h>
 #include <stdint.h>
 
+typedef struct {
+  uint16_t status;
+  const char *message;
+} http_error_t;
+
 typedef enum {
-  BROOK_HTTP_OK = 0,
+  BROOK_HTTP_OK = BROOK_OK,
 
   BROOK_HTTP_ERR_BAD_REQUEST,     // generic malformed request
   BROOK_HTTP_ERR_BAD_METHOD,      // unknown or unsupported method
@@ -23,7 +29,7 @@ typedef enum {
   BROOK_HTTP_ERR_BODY_TOO_BIG,    // content-length bigger than BROOK_HTTP_BODY_MAX
 
   BROOK_HTTP_ERR_COUNT
-} brook_http_err_e;
+} http_code_e;
 
 typedef enum {
   s_req_start,

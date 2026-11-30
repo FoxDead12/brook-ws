@@ -1,6 +1,7 @@
 #include "core/buffer.h"
 #include "core/logger.h"
 #include "core/pool.h"
+#include "core/types.h"
 #include <assert.h>
 #include <stddef.h>
 #include <string.h>
@@ -81,6 +82,9 @@ void chain_commit(chain_t *chain, size_t n) {
                (size_t)chain->tail->len, (size_t)chain->total);
 }
 
+/*
+ * Free the buffers in n bytes.
+ * */
 void chain_consume(chain_t *chain, size_t n) {
   assert(n <= chain->total);
 
@@ -126,4 +130,34 @@ void chain_consume(chain_t *chain, size_t n) {
                    (void *)buffer, (size_t)chain->count);
     }
   }
+}
+
+int chain_write(chain_t *chain, const void *data, size_t len) {
+
+  const unsigned char *src = data;
+
+  while (len > 0) {
+    buffer_t *buffer = chain_acquire(chain);
+
+    // is possible be NULL the pointer
+    if (buffer == NULL) {
+      return BROOK_ERROR;
+    }
+
+    // get the free space to write
+    size_t space = BUFFER_SIZE - buffer->len;
+
+    // need protect the write of buffer size
+    size_t n = len < space ? len : space;
+
+    memcpy(buffer->data + buffer->len, src, n);
+
+    // set the buffer use n bytes
+    chain_commit(chain, n);
+
+    src += n;
+    len -= n;
+  }
+
+  return BROOK_OK;
 }

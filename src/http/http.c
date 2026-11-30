@@ -4,6 +4,7 @@
 #include "core/pool.h"
 #include "core/types.h"
 #include "http/parser.h"
+#include "http/response.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -45,16 +46,15 @@ int http_on_data(connection_t *con) {
 
   if (rc == BROOK_DONE) {
     // request was parsed
-
   } else if (rc != BROOK_OK) {
     // TODO: will fire the error
+    return http_finalize_static_error_request(http, rc);
   }
 
   return BROOK_OK;
 }
 
 int http_on_write(connection_t *con) {
-
   return BROOK_OK;
 }
 
