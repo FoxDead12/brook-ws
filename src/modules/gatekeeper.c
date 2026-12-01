@@ -3,7 +3,7 @@
 #include "http/http.h"
 int gatekeeper_on_execute() {
 
-  // example simple thorw a simple error if cliente has a body
+  // example simple throw a simple error if cliente has a body
   //
 
   return BROOK_OK;

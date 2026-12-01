@@ -197,7 +197,7 @@ int connection_on_write(void *ctx) {
   poll_remove_events(con->fd, POLLOUT);
 
   if (con->protocol->on_write) {
-    con->protocol->on_write(con);
+    return con->protocol->on_write(con);
   }
 
   return BROOK_OK;

@@ -47,7 +47,6 @@ int http_on_data(connection_t *con) {
   if (rc == BROOK_DONE) {
     // request was parsed
   } else if (rc != BROOK_OK) {
-    // TODO: will fire the error
     return http_finalize_static_error_request(http, rc);
   }
 
