@@ -1,3 +1,4 @@
+#include "http/response.h"
 #include "core/buffer.h"
 #include "core/connection.h"
 #include "core/logger.h"
@@ -7,16 +8,16 @@
 #include <stdio.h>
 
 const http_error_t http_codes_errors[] = {
-    [BROOK_HTTP_ERR_BAD_REQUEST] = {400, "Malformed HTTP request"},
-    [BROOK_HTTP_ERR_BAD_METHOD] = {501, "Method not implemented"},
-    [BROOK_HTTP_ERR_BAD_URL] = {400, "Invalid URL"},
-    [BROOK_HTTP_ERR_URL_TOO_LONG] = {414, "URL too long"},
-    [BROOK_HTTP_ERR_BAD_PARAMS] = {400, "Invalid query string"},
-    [BROOK_HTTP_ERR_BAD_VERSION] = {400, "Invalid HTTP version"},
-    [BROOK_HTTP_ERR_BAD_LINE_END] = {400, "Invalid line ending"},
-    [BROOK_HTTP_ERR_BAD_HEADER] = {400, "Invalid header"},
-    [BROOK_HTTP_ERR_BAD_CONTENT_LEN] = {400, "Invalid Content-Length"},
-    [BROOK_HTTP_ERR_HEADER_TOO_BIG] = {431, "Header too big"},
+    [BROOK_HTTP_ERR_BAD_REQUEST] = ERR(400, "Malformed HTTP request"),
+    [BROOK_HTTP_ERR_BAD_METHOD] = ERR(501, "Method not implemented"),
+    [BROOK_HTTP_ERR_BAD_URL] = ERR(400, "Invalid URL"),
+    [BROOK_HTTP_ERR_URL_TOO_LONG] = ERR(414, "URL too long"),
+    [BROOK_HTTP_ERR_BAD_PARAMS] = ERR(400, "Invalid query string"),
+    [BROOK_HTTP_ERR_BAD_VERSION] = ERR(400, "Invalid HTTP version"),
+    [BROOK_HTTP_ERR_BAD_LINE_END] = ERR(400, "Invalid line ending"),
+    [BROOK_HTTP_ERR_BAD_HEADER] = ERR(400, "Invalid header"),
+    [BROOK_HTTP_ERR_BAD_CONTENT_LEN] = ERR(400, "Invalid Content-Length"),
+    [BROOK_HTTP_ERR_HEADER_TOO_BIG] = ERR(431, "Header too big"),
 };
 
 /*
@@ -33,28 +34,17 @@ static size_t _set_content_length(char *buffer, size_t size, size_t len) {
   return snprintf(buffer, size, "Content-Length: %zu\r\n", len);
 }
 
-/*
- * Methods will execute the main logiMethods will execute the main logicc
- */
+static size_t _set_content_type(char *buffer, size_t size, const char *content_type) {
+  return snprintf(buffer, size, "Content-Type: %s\r\n", content_type);
+}
 
-int http_finalize_static_error_request(http_t *http, http_code_e code) {
+static size_t _set_server(char *buffer, size_t size) {
+  return snprintf(buffer, size, "Server: brook\r\n");
+}
 
-  logger_debug("http_finalize_static_error_request: status_code: %d", http_codes_errors[code].status);
-
-  chain_t *wbuffer = &http->con->wbuffer;
-
-  static char buffer[1024];
-
-  // write the status line of http
-  size_t b = _set_status(buffer, sizeof(buffer), http_codes_errors[code].status);
-  chain_write(wbuffer, buffer, b);
-
-  // write the buffer of length
-  b = _set_content_length(&buffer[0], sizeof(buffer), 200004);
-  chain_write(wbuffer, buffer, b);
-
-  // now connection will handle the write to socket
-  return connection_on_write(http->con);
+static size_t _set_connection(char *buffer, size_t size, int keep_alive) {
+  const char *value = keep_alive ? "keep-alive" : "close";
+  return snprintf(buffer, size, "Connection: %s\r\n", value);
 }
 
 static const char *_http_reason(uint16_t status_code) {
@@ -100,4 +90,45 @@ static const char *_http_reason(uint16_t status_code) {
   default:
     return "Unknown";
   }
+}
+
+/*
+ * Methods will execute the main logiMethods will execute the main logicc
+ */
+
+int http_finalize_static_error_request(http_t *http, http_code_e code) {
+
+  logger_debug("http_finalize_static_error_request: status_code: %d", http_codes_errors[code].status);
+
+  chain_t *wbuffer = &http->con->wbuffer;
+
+  static char buffer[1024];
+
+  // write the status line of http
+  size_t b = _set_status(buffer, sizeof(buffer), http_codes_errors[code].status);
+  chain_write(wbuffer, buffer, b);
+
+  b = _set_content_type(buffer, sizeof(buffer), "application/problem+json");
+  chain_write(wbuffer, buffer, b);
+
+  b = _set_connection(buffer, sizeof(buffer), 0);
+  chain_write(wbuffer, buffer, b);
+
+  b = _set_server(buffer, sizeof(buffer));
+  chain_write(wbuffer, buffer, b);
+
+  const http_error_t *e = &http_codes_errors[code];
+
+  // write the buffer of length
+  b = _set_content_length(&buffer[0], sizeof(buffer), (size_t)e->body_len);
+  chain_write(wbuffer, buffer, b);
+
+  // end of header
+  chain_write(wbuffer, "\r\n", 2);
+
+  // write the body
+  chain_write(wbuffer, e->body, e->body_len);
+
+  // now connection will handle the write to socket
+  return connection_on_write(http->con);
 }

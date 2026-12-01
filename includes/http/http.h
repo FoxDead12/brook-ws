@@ -8,8 +8,10 @@
 #include <stdint.h>
 
 typedef struct {
-  uint16_t status;
+  int status;
   const char *message;
+  const char *body;
+  size_t body_len;
 } http_error_t;
 
 typedef enum {

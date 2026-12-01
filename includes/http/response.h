@@ -1,5 +1,8 @@
 #ifndef HTTP_RESPONSE_H
 #define HTTP_RESPONSE_H
+#define ERR(status, msg) {status, msg, PROBLEM(status, msg), sizeof(PROBLEM(status, msg)) - 1}
+#define PROBLEM(status, detail) \
+  "{\"title\":\"" detail "\",\"status\":" #status "}"
 
 #include "http.h"
 
