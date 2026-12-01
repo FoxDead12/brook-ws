@@ -129,6 +129,9 @@ int http_finalize_static_error_request(http_t *http, http_code_e code) {
   // write the body
   chain_write(wbuffer, e->body, e->body_len);
 
+  // need force to close the connection
+  http->req.headers_in.keep_alive = 0;
+
   // now connection will handle the write to socket
   return connection_on_write(http->con);
 }

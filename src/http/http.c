@@ -1,6 +1,7 @@
 #include "http/http.h"
 #include "core/buffer.h"
 #include "core/connection.h"
+#include "core/logger.h"
 #include "core/pool.h"
 #include "core/types.h"
 #include "http/parser.h"
@@ -53,7 +54,19 @@ int http_on_data(connection_t *con) {
   return BROOK_OK;
 }
 
+/*
+ * For now in HTTP if enter here all data was send to client
+ */
 int http_on_write(connection_t *con) {
+
+  // convert the pointer intrepetation only
+  http_t *http = con->protocol_ctx;
+
+  // keep alive is false
+  if (!http->req.headers_in.keep_alive) {
+    return BROOK_CLOSE;
+  }
+
   return BROOK_OK;
 }
 
