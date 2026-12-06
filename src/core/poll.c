@@ -43,8 +43,14 @@ int poll_start(void) {
     // will wait for ever for a event
     int n_ready = poll(_fds, _fds_count, -1);
     if (n_ready == -1) {
-      logger_debug("poll_start: poll() returned -1 (errno=%d: %s)", errno, strerror(errno));
-      continue;
+      // interrupted by a signal, just try again
+      if (errno == EINTR) {
+        continue;
+      }
+
+      // any other error is not recoverable, retrying would only spin the cpu
+      logger_error("poll_start: poll() failed (errno=%d: %s)", errno, strerror(errno));
+      return BROOK_ERROR;
     }
 
     logger_debug("poll_start: %d fd(s) ready of %d", n_ready, _fds_count);
@@ -98,11 +104,19 @@ void _poll_dispatch(int idx) {
     rc = BROOK_CLOSE;
   }
 
+  // any error returned by a handler is fatal to this fd, so it is the same as a close request
+  if (rc == BROOK_ERROR) {
+    rc = BROOK_CLOSE;
+  }
+
   // the handlers request to close the connection
   if (rc == BROOK_CLOSE) {
     logger_debug("poll_dispatch: idx=%d fd=%d BROOK_CLOSE -> on_close", idx, _fds[idx].fd);
-    assert(handler->on_close);
-    handler->on_close(handler->ctx);
+
+    // the listener has no on_close, never call a NULL pointer
+    if (handler->on_close) {
+      handler->on_close(handler->ctx);
+    }
   }
 
   return;

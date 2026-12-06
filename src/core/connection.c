@@ -122,7 +122,15 @@ int connection_on_read(void *ctx) {
 
   // read data from OS socket file
   buffer_t *buffer = chain_acquire(&con->rbuffer);
-  ssize_t n = read(con->fd, &buffer->data, BUFFER_SIZE - buffer->len);
+
+  // no memory to keep the data, we can not serve this connection
+  if (buffer == NULL) {
+    logger_error("connection_on_read: no buffer available fd=%d, closing", con->fd);
+    return BROOK_CLOSE;
+  }
+
+  // chain_acquire only returns buffers with free space, append after the data already stored
+  ssize_t n = read(con->fd, buffer->data + buffer->len, BUFFER_SIZE - buffer->len);
 
   // check if error append
   if (n == 0) {

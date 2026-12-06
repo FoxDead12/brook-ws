@@ -21,9 +21,15 @@ static pool_t _http_pool;
 int http_on_open(connection_t *con) {
 
   // get from the pool a free http to handle the protocol logic
-  con->protocol_ctx = pool_acquire(&_http_pool);
+  http_t *http = pool_acquire(&_http_pool);
 
-  http_t *http = con->protocol_ctx;
+  // without memory the protocol can not work, the connection layer will undo the accept
+  if (http == NULL) {
+    logger_error("http_on_open: pool_acquire failed fd=%d", con->fd);
+    return BROOK_ERROR;
+  }
+
+  con->protocol_ctx = http;
 
   // the struct need to now how is the connection is associated
   http->con = con;
@@ -75,8 +81,14 @@ int http_on_write(connection_t *con) {
  */
 int http_on_close(connection_t *con) {
 
+  // on_open can fail before the context exists
+  if (con->protocol_ctx == NULL) {
+    return BROOK_OK;
+  }
+
   // give back to pool the memory used in protocol for conection
   pool_release(&_http_pool, con->protocol_ctx);
+  con->protocol_ctx = NULL;
 
   return BROOK_OK;
 }
@@ -84,7 +96,9 @@ int http_on_close(connection_t *con) {
 int http_setup(void) {
 
   // create the default http memory allocation is equal to cons
-  pool_alloc(&_http_pool, sizeof(http_t), MAX_CONNS);
+  if (pool_alloc(&_http_pool, sizeof(http_t), MAX_CONNS) == BROOK_ERROR) {
+    return BROOK_ERROR;
+  }
 
   return BROOK_OK;
 }

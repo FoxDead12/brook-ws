@@ -5,6 +5,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 int socket_bind(int port) {
 
@@ -31,38 +32,43 @@ int socket_bind(int port) {
   // this will make each call to im only acess the memory in kernel buffer
   if (fcntl(socket_fd, F_SETFL, fcntl(socket_fd, F_GETFL, 0) | O_NONBLOCK) == -1) {
     perror("socket problem when set was non blocking");
-    return BROOK_ERROR;
+    goto fail;
   }
 
   // Enable multi processos use the same port
   if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEPORT, &bit, sizeof(int)) == -1) {
     perror("SO_REUSEPORT");
-    return BROOK_ERROR;
+    goto fail;
   }
 
   // Enable server connect to same address
   if (setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR, &bit, sizeof(int)) == -1) {
     perror("SO_REUSEADDR");
-    return BROOK_ERROR;
+    goto fail;
   }
 
   // TCP await to fill a package to send (make a biger frame to send data)
   if (setsockopt(socket_fd, IPPROTO_TCP, TCP_NODELAY, &bit, sizeof(int)) == -1) {
     perror("TCP_NODELAY");
-    return BROOK_ERROR;
+    goto fail;
   }
 
   // Bind the socket to port/address in system
   if (bind(socket_fd, (struct sockaddr *)&addr, sizeof(addr)) == -1) {
     perror("bind");
-    return BROOK_ERROR;
+    goto fail;
   }
 
   // Enable system listem from port/address
   if (listen(socket_fd, SOMAXCONN) == -1) {
     perror("listen");
-    return BROOK_ERROR;
+    goto fail;
   }
 
   return socket_fd;
+
+fail:
+  // do not leak the descriptor when the setup fails
+  close(socket_fd);
+  return BROOK_ERROR;
 }
