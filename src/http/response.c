@@ -106,28 +106,42 @@ int http_finalize_static_error_request(http_t *http, http_code_e code) {
 
   // write the status line of http
   size_t b = _set_status(buffer, sizeof(buffer), http_codes_errors[code].status);
-  chain_write(wbuffer, buffer, b);
+  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   b = _set_content_type(buffer, sizeof(buffer), "application/problem+json");
-  chain_write(wbuffer, buffer, b);
+  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   b = _set_connection(buffer, sizeof(buffer), 0);
-  chain_write(wbuffer, buffer, b);
+  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   b = _set_server(buffer, sizeof(buffer));
-  chain_write(wbuffer, buffer, b);
+  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   const http_error_t *e = &http_codes_errors[code];
 
   // write the buffer of length
   b = _set_content_length(&buffer[0], sizeof(buffer), (size_t)e->body_len);
-  chain_write(wbuffer, buffer, b);
+  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   // end of header
-  chain_write(wbuffer, "\r\n", 2);
+  if (chain_write(wbuffer, "\r\n", 2) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   // write the body
-  chain_write(wbuffer, e->body, e->body_len);
+  if (chain_write(wbuffer, e->body, e->body_len) == BROOK_ERROR) {
+    return BROOK_CLOSE;
+  }
 
   // need force to close the connection
   http->req.headers_in.keep_alive = 0;
