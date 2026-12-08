@@ -110,13 +110,24 @@ typedef struct {
   http_headers_in_t headers_in;
   str_buffer_t body; // Content-Length bytes after the headers, empty when len == 0
   size_t bytes;      // bytes of this request read so far (line + headers + body): what chain_consume frees at the end
-  void *modules_ctx;
 } http_request_t;
 
+struct http_s;
+
 typedef struct {
+  int (*on_open)(struct http_s *http);
+  int (*on_next)(struct http_s *http);
+  int (*on_close)(struct http_s *http);
+} http_dispatch_t;
+
+typedef struct http_s {
   connection_t *con;
   http_request_t req;
   http_parser_t parser;
+
+  // for the layour above
+  http_dispatch_t *http_dispatch;
+  void *modules_ctx;
 } http_t;
 
 /*
@@ -131,6 +142,6 @@ int http_on_data(connection_t *con);
 int http_on_write(connection_t *con);
 int http_on_close(connection_t *con);
 
-int http_setup(void);
+int http_setup(http_dispatch_t *module_dispatch);
 
 #endif // !HTTP_H

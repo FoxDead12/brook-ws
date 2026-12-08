@@ -14,6 +14,7 @@
  *
  * */
 static pool_t _http_pool;
+static http_dispatch_t *_default_module_dispatch;
 
 /*
  * Entry point run when the connection is accept
@@ -29,13 +30,16 @@ int http_on_open(connection_t *con) {
     return BROOK_ERROR;
   }
 
-  con->protocol_ctx = http;
-
-  // the struct need to now how is the connection is associated
+  // fill the struct
   http->con = con;
+  http->http_dispatch = _default_module_dispatch;
+  con->protocol_ctx = http;
+  http_parser_reset(http); // reset the request memory
 
-  // reset the request memory
-  http_parser_reset(http);
+  // call the next layer to setup
+  if (http->http_dispatch->on_open) {
+    return http->http_dispatch->on_open(http);
+  }
 
   return BROOK_OK;
 }
@@ -53,6 +57,9 @@ int http_on_data(connection_t *con) {
 
   if (rc == BROOK_DONE) {
     // request was parsed
+    if (http->http_dispatch->on_next) {
+      return http->http_dispatch->on_next(http);
+    }
   } else if (rc != BROOK_OK) {
     return http_finalize_static_error_request(http, rc);
   }
@@ -61,7 +68,7 @@ int http_on_data(connection_t *con) {
 }
 
 /*
- * For now in HTTP if enter here all data was send to client
+ * For now in HTTP if enter here, mean all data was send to client
  */
 int http_on_write(connection_t *con) {
 
@@ -93,12 +100,15 @@ int http_on_close(connection_t *con) {
   return BROOK_OK;
 }
 
-int http_setup(void) {
+int http_setup(http_dispatch_t *module_dispatch) {
 
   // create the default http memory allocation is equal to cons
   if (pool_alloc(&_http_pool, sizeof(http_t), MAX_CONNS) == BROOK_ERROR) {
     return BROOK_ERROR;
   }
+
+  // set the default callbacks to modules dispatacher
+  _default_module_dispatch = module_dispatch;
 
   return BROOK_OK;
 }

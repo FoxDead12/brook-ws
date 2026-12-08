@@ -1,26 +1,28 @@
 #ifndef MODULES_H
 #define MODULES_H
 
-#include "core/connection.h"
+#include "core/message.h"
 #include "http/http.h"
 #include <stddef.h>
 
+/*
+ *  The struct the module file will create to add them in hooks
+ */
 typedef struct {
-  void *ctx;
   const char *name;
-  int (*on_execute)(http_t *http);
-  int (*on_close)(http_t *http);
+  int (*on_execute)(message_t *message);
+  int (*on_close)(message_t *http);
 } module_t;
 
+/*
+ * Each connection will contain a s
+ */
 typedef struct {
-  // protocol reference value (http_request_t)
-  void *protocol;
-
-  // pointer to modules to execute
-  module_t *modules;
-  size_t count;
+  message_t *context;
+  module_t *modules; // point to a static array (for now the modules are static not dinamicly load in runtime)
   size_t current;
-} module_manager_t;
+  size_t capacity;
+} pipeline_t;
 
 /*
  * All "private" functions
@@ -29,5 +31,12 @@ typedef struct {
 /*
  * All "public" functions avaliable to project
  * */
+int module_http_on_open(http_t *http);
+int module_http_on_next(http_t *http);
+int module_http_on_close(http_t *http);
+
+int module_pipeline_on_next(pipeline_t *pipeline);
+
+int modules_setup(void);
 
 #endif // !MODULES_H
