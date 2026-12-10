@@ -8,6 +8,11 @@
 #include "modules/modules.h"
 #include <stdio.h>
 
+/*
+ *
+ * LAYER 2 CALL
+ *
+ */
 static protocol_t http = {
     .on_open = http_on_open,
     .on_data = http_on_data,
@@ -15,11 +20,41 @@ static protocol_t http = {
     .on_close = http_on_close,
 };
 
+/*
+ *
+ * LAYER 3 CALL FOR HTTP
+ *
+ */
 static http_dispatch_t _http_dispatch = {
     .on_open = module_http_on_open,
     .on_next = module_http_on_next,
     .on_close = module_http_on_close,
 };
+
+/*
+ *
+ * MODULES EXISTEM
+ *
+ */
+#include "modules/gatekeeper.h"
+
+static module_t gatekeeper = {
+    .name = "Gatekeeper",
+    .on_execute = gatekeeper_on_execute,
+    .on_close = NULL,
+};
+static module_t session = {
+    .name = "Session",
+    .on_execute = NULL,
+    .on_close = NULL,
+};
+static module_t jobs = {
+    .name = "Jobs",
+    .on_execute = NULL,
+    .on_close = NULL,
+};
+
+static module_t *_default_http_modules[] = {&gatekeeper, &session, &jobs, NULL};
 
 /*
  * The processor is the main of each process/worker
@@ -37,7 +72,7 @@ int process_start(void) {
   // setup the http protocol
   http_setup(&_http_dispatch);
 
-  modules_setup();
+  modules_setup(_default_http_modules);
 
   // start the events loop, the worker is now block only working
   poll_start();

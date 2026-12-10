@@ -1,9 +1,16 @@
-
+#include "modules/gatekeeper.h"
 #include "core/types.h"
+#include "modules/modules.h"
+#include <stdio.h>
 
-int gatekeeper_on_execute() {
+int gatekeeper_on_execute(message_t *message) {
+
+  http_finalize_success_request(message->http, 200, "Registo criado com sucesso!");
+  return BROOK_DONE;
 
   // example simple throw a simple error if cliente has a body
+  const char *m = "The route passe don\'t exist";
+  http_finalize_error_request(message->http, 404, m);
 
-  return BROOK_OK;
+  return BROOK_CLOSE;
 }

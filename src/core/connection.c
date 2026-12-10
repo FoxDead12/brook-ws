@@ -134,6 +134,7 @@ int connection_on_read(void *ctx) {
 
   // check if error append
   if (n == 0) {
+    logger_debug("connection_on_read: read() failed fd=%d bytes=0, closing", con->fd);
     return BROOK_CLOSE;
   } else if (n == -1) {
 
@@ -142,8 +143,7 @@ int connection_on_read(void *ctx) {
       return BROOK_DONE;
     }
 
-    logger_debug("connection_on_read: read() failed fd=%d (errno=%d: %s), closing", con->fd, errno,
-                 strerror(errno));
+    logger_debug("connection_on_read: read() failed fd=%d (errno=%d: %s), closing", con->fd, errno, strerror(errno));
     return BROOK_CLOSE;
   }
 

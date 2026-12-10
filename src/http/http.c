@@ -76,9 +76,11 @@ int http_on_write(connection_t *con) {
   http_t *http = con->protocol_ctx;
 
   // keep alive is false
-  if (!http->req.headers_in.keep_alive) {
+  if (http->req.headers_in.keep_alive == 0) {
     return BROOK_CLOSE;
   }
+
+  http_parser_reset(http); // reset the request memory
 
   return BROOK_OK;
 }

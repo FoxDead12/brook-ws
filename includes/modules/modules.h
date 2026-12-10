@@ -1,9 +1,12 @@
 #ifndef MODULES_H
 #define MODULES_H
 
-#include "core/message.h"
 #include "http/http.h"
 #include <stddef.h>
+
+typedef struct {
+  http_t *http;
+} message_t;
 
 /*
  *  The struct the module file will create to add them in hooks
@@ -18,10 +21,9 @@ typedef struct {
  * Each connection will contain a s
  */
 typedef struct {
-  message_t *context;
-  module_t *modules; // point to a static array (for now the modules are static not dinamicly load in runtime)
+  message_t context;
+  module_t **modules; // point to a static array (for now the modules are static not dinamicly load in runtime)
   size_t current;
-  size_t capacity;
 } pipeline_t;
 
 /*
@@ -37,6 +39,6 @@ int module_http_on_close(http_t *http);
 
 int module_pipeline_on_next(pipeline_t *pipeline);
 
-int modules_setup(void);
+int modules_setup(module_t **http_modules);
 
 #endif // !MODULES_H
