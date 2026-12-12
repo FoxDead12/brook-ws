@@ -36,6 +36,7 @@ typedef struct {
 int module_http_on_open(http_t *http);
 int module_http_on_next(http_t *http);
 int module_http_on_close(http_t *http);
+int module_http_on_reset(http_t *http);
 
 int module_pipeline_on_next(pipeline_t *pipeline);
 

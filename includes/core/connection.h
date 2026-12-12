@@ -68,4 +68,9 @@ int connection_on_read(void *ctx);
 int connection_on_write(void *ctx);
 int connection_on_close(void *ctx);
 
+void connection_stop_read(connection_t *con);
+void connection_start_read(connection_t *con);
+void connection_stop_write(connection_t *con);
+void connection_start_write(connection_t *con);
+
 #endif // !CONNECTION_H

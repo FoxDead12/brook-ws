@@ -118,6 +118,7 @@ typedef struct {
   int (*on_open)(struct http_s *http);
   int (*on_next)(struct http_s *http);
   int (*on_close)(struct http_s *http);
+  int (*on_reset)(struct http_s *http);
 } http_dispatch_t;
 
 typedef struct http_s {

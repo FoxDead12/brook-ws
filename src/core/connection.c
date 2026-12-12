@@ -197,12 +197,12 @@ int connection_on_write(void *ctx) {
     chain_consume(wbuffer, n);
 
     if (n < pending) {
-      poll_add_events(con->fd, POLLOUT);
+      connection_start_write(con);
       return BROOK_DONE;
     }
   }
 
-  poll_remove_events(con->fd, POLLOUT);
+  connection_stop_write(con);
 
   if (con->protocol->on_write) {
     return con->protocol->on_write(con);
@@ -345,4 +345,26 @@ void _listner_start_accept(void) {
 
   _listener.accepting = 1;
   poll_add_events(_listener.fd, POLLIN);
+}
+
+/*
+ * Make the connection stop receive events of read
+ */
+void connection_stop_read(connection_t *con) {
+  poll_remove_events(con->fd, POLLIN);
+}
+
+/*
+ * Make the connection stop receive events of read
+ */
+void connection_start_read(connection_t *con) {
+  poll_add_events(con->fd, POLLIN);
+}
+
+void connection_stop_write(connection_t *con) {
+  poll_remove_events(con->fd, POLLOUT);
+}
+
+void connection_start_write(connection_t *con) {
+  poll_add_events(con->fd, POLLOUT);
 }

@@ -33,5 +33,7 @@ int http_parser_on_data(http_t *http);
 
 /* clears the request and the parser state, keeps the cursor (keep-alive: next request) */
 void http_parser_reset(http_t *http);
+int http_parser_is_done(http_t *http);
+int http_parser_is_pending_data(http_t *http);
 
 #endif // !PARSER_H

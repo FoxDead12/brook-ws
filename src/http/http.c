@@ -52,14 +52,24 @@ int http_on_data(connection_t *con) {
   // convert the pointer intrepetation only
   http_t *http = con->protocol_ctx;
 
+  // check if we receive data but we already parse the request
+  if (http_parser_is_done(http) == 1) {
+    // this is not supose to append if append we close the connection
+    return BROOK_CLOSE;
+  }
+
   // parser will handle the work
   int rc = http_parser_on_data(http);
 
   if (rc == BROOK_DONE) {
+    // stop receive events of read
+    connection_stop_read(con);
+
     // request was parsed
     if (http->http_dispatch->on_next) {
       return http->http_dispatch->on_next(http);
     }
+
   } else if (rc != BROOK_OK) {
     return http_finalize_static_error_request(http, rc);
   }
@@ -80,7 +90,31 @@ int http_on_write(connection_t *con) {
     return BROOK_CLOSE;
   }
 
-  http_parser_reset(http); // reset the request memory
+  if (http->http_dispatch->on_reset) {
+    http->http_dispatch->on_reset(http);
+  }
+
+  // reset the parser and request
+  http_parser_reset(http);
+
+  // check if the buffers contain data to parse
+  if (http_parser_is_pending_data(http) == 1) {
+    // we response but detect we have data to parse already in buffer
+    logger_debug("http_on_write: response sent, pending data in rbuffer, running http_on_data fd=%d", con->fd);
+
+    // call the on data, is possible execute all modules here and response
+    int rc = http_on_data(con);
+
+    // check if the parser is not complete because is possible the pending data don't contain all http request
+    if (rc == BROOK_OK && http->parser.state != s_req_done) {
+      connection_start_read(con);
+    }
+
+    return rc;
+  }
+
+  // here indicate we don't have nothing in buffer but keep alive
+  connection_start_read(con);
 
   return BROOK_OK;
 }
@@ -90,9 +124,17 @@ int http_on_write(connection_t *con) {
  */
 int http_on_close(connection_t *con) {
 
+  // convert the pointer intrepetation only
+  http_t *http = con->protocol_ctx;
+
   // on_open can fail before the context exists
   if (con->protocol_ctx == NULL) {
     return BROOK_OK;
+  }
+
+  // will make the modules close
+  if (http->http_dispatch->on_close) {
+    http->http_dispatch->on_close(http);
   }
 
   // give back to pool the memory used in protocol for conection

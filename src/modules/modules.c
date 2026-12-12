@@ -62,6 +62,13 @@ int module_http_on_close(http_t *http) {
   return BROOK_OK;
 }
 
+int module_http_on_reset(http_t *http) {
+  logger_debug("module_http_on_reset: http=%p", (void *)http);
+  pipeline_t *pipeline = http->modules_ctx;
+  pipeline->current = 0;
+  return BROOK_OK;
+}
+
 /*
  * Will execute the pipeline logic
  */

@@ -169,5 +169,9 @@ int _http_response_generate_and_send(http_t *http, int status, const char *body,
     }
   }
 
-  return connection_on_write(http->con);
+  // only activate the event
+  connection_start_write(http->con);
+
+  // need be DONE because we assume the response is end of cicly if return OK is possible modules keep working and we dont want that
+  return BROOK_DONE;
 }

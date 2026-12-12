@@ -5,8 +5,7 @@
 
 int gatekeeper_on_execute(message_t *message) {
 
-  http_finalize_success_request(message->http, 200, "Registo criado com sucesso!");
-  return BROOK_DONE;
+  return http_finalize_success_request(message->http, 200, "Registo criado com sucesso!");
 
   // example simple throw a simple error if cliente has a body
   const char *m = "The route passe don\'t exist";

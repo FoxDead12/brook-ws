@@ -844,3 +844,22 @@ void http_parser_reset(http_t *http) {
   http->parser.cursor = cursor;
   http->parser.cursor_offset = offset;
 }
+
+int http_parser_is_done(http_t *http) {
+  if (http->parser.state == s_req_done) {
+    return 1;
+  } else {
+    return 0;
+  }
+}
+
+int http_parser_is_pending_data(http_t *http) {
+  buffer_t *cursor = http->parser.cursor;
+  size_t cursor_offset = http->parser.cursor_offset;
+
+  if (cursor != NULL && (cursor->next != NULL || cursor_offset < cursor->len)) {
+    return 1;
+  } else {
+    return 0;
+  }
+}

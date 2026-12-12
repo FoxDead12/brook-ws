@@ -29,6 +29,7 @@ static http_dispatch_t _http_dispatch = {
     .on_open = module_http_on_open,
     .on_next = module_http_on_next,
     .on_close = module_http_on_close,
+    .on_reset = module_http_on_reset,
 };
 
 /*
