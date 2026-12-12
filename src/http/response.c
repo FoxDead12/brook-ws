@@ -93,164 +93,81 @@ static const char *_http_reason(uint16_t status_code) {
 }
 
 int http_finalize_success_request(http_t *http, int status_code, const char *message) {
-  logger_debug("http_finalize_static_error_request: status_code: %d", status_code);
+  static char body[1024];
+  int len = _message(body, sizeof(body), status_code, message);
+  return _http_response_generate_and_send(http, status_code, body, len);
+}
+
+int http_finalize_error_request(http_t *http, int status_code, const char *message) {
+  http->req.headers_in.keep_alive = 0;
+  static char body[1024];
+  int len = _message(body, sizeof(body), status_code, message);
+  return _http_response_generate_and_send(http, status_code, body, len);
+}
+
+int http_finalize_static_error_request(http_t *http, http_code_e code) {
+  http->req.headers_in.keep_alive = 0;
+  const http_error_t *e = &http_codes_errors[code];
+  return _http_response_generate_and_send(http, e->status, e->body, e->body_len);
+}
+
+int _http_response_generate_and_send(http_t *http, int status, const char *body, size_t body_len) {
 
   chain_t *wbuffer = &http->con->wbuffer;
 
+  // static variable only will exist one this variable por process
   static char buffer[1024];
 
+  logger_debug("_http_response_generate_and_send: status_code: %d body: %.*s", status, body_len, body);
+
   // write the status line of http
-  size_t b = _set_status(buffer, sizeof(buffer), status_code);
+  size_t b = _set_status(buffer, sizeof(buffer), status);
   if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
     return BROOK_CLOSE;
   }
 
-  b = _set_content_type(buffer, sizeof(buffer), "application/problem+json");
+  // the content type of response
+  b = _set_content_type(buffer, sizeof(buffer), "application/json");
   if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
     return BROOK_CLOSE;
   }
 
+  // the connection result keep alive or close
   b = _set_connection(buffer, sizeof(buffer), http->req.headers_in.keep_alive);
   if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
     return BROOK_CLOSE;
   }
 
+  // the server name
   b = _set_server(buffer, sizeof(buffer));
   if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
     return BROOK_CLOSE;
   }
 
-  static char body[1024];
-  int len = _problem(body, sizeof(body), status_code, message);
+  // check if contain body to send
+  if (body_len > 0) {
 
-  // write the buffer of length
-  b = _set_content_length(buffer, sizeof(buffer), len);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
+    // content length
+    b = _set_content_length(buffer, sizeof(buffer), body_len);
+    if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
+      return BROOK_CLOSE;
+    }
+
+    // end of header
+    if (chain_write(wbuffer, "\r\n", 2) == BROOK_ERROR) {
+      return BROOK_CLOSE;
+    }
+
+    // write the body
+    if (chain_write(wbuffer, body, body_len) == BROOK_ERROR) {
+      return BROOK_CLOSE;
+    }
+  } else {
+    // end of header
+    if (chain_write(wbuffer, "\r\n", 2) == BROOK_ERROR) {
+      return BROOK_CLOSE;
+    }
   }
 
-  // end of header
-  if (chain_write(wbuffer, "\r\n", 2) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // write the body
-  if (chain_write(wbuffer, body, len) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // now connection will handle the write to socket
-  return connection_on_write(http->con);
-}
-
-int http_finalize_error_request(http_t *http, int status_code, const char *message) {
-  logger_debug("http_finalize_static_error_request: status_code: %d", status_code);
-
-  chain_t *wbuffer = &http->con->wbuffer;
-
-  static char buffer[1024];
-
-  // write the status line of http
-  size_t b = _set_status(buffer, sizeof(buffer), status_code);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  b = _set_content_type(buffer, sizeof(buffer), "application/problem+json");
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  b = _set_connection(buffer, sizeof(buffer), 0);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  b = _set_server(buffer, sizeof(buffer));
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  static char body[1024];
-  int len = _problem(body, sizeof(body), status_code, message);
-
-  // write the buffer of length
-  b = _set_content_length(buffer, sizeof(buffer), len);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // end of header
-  if (chain_write(wbuffer, "\r\n", 2) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // write the body
-  if (chain_write(wbuffer, body, len) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // need force to close the connection
-  http->req.headers_in.keep_alive = 0;
-
-  // now connection will handle the write to socket
-  return connection_on_write(http->con);
-}
-
-/*
- * Methods will execute the main logiMethods will execute the main logicc
- */
-
-int http_finalize_static_error_request(http_t *http, http_code_e code) {
-
-  logger_debug("http_finalize_static_error_request: status_code: %d", http_codes_errors[code].status);
-
-  chain_t *wbuffer = &http->con->wbuffer;
-
-  static char buffer[1024];
-
-  // write the status line of http
-  size_t b = _set_status(buffer, sizeof(buffer), http_codes_errors[code].status);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  b = _set_content_type(buffer, sizeof(buffer), "application/problem+json");
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  b = _set_connection(buffer, sizeof(buffer), 0);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  b = _set_server(buffer, sizeof(buffer));
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  const http_error_t *e = &http_codes_errors[code];
-
-  // write the buffer of length
-  b = _set_content_length(&buffer[0], sizeof(buffer), (size_t)e->body_len);
-  if (chain_write(wbuffer, buffer, b) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // end of header
-  if (chain_write(wbuffer, "\r\n", 2) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // write the body
-  if (chain_write(wbuffer, e->body, e->body_len) == BROOK_ERROR) {
-    return BROOK_CLOSE;
-  }
-
-  // need force to close the connection
-  http->req.headers_in.keep_alive = 0;
-
-  // now connection will handle the write to socket
   return connection_on_write(http->con);
 }

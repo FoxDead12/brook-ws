@@ -1,8 +1,8 @@
 #ifndef HTTP_RESPONSE_H
 #define HTTP_RESPONSE_H
-#define ERR(status, msg) {status, msg, PROBLEM(status, msg), sizeof(PROBLEM(status, msg)) - 1}
+#define ERR(status, msg) {status, msg, MESSAGE(status, msg), sizeof(MESSAGE(status, msg)) - 1}
 
-#define PROBLEM(status, message) \
+#define MESSAGE(status, message) \
   "{\"message\":\"" message "\",\"status\":" #status "}"
 
 #include "http.h"
@@ -10,10 +10,15 @@
 #include <string.h>
 
 /*
+ * All "private" functions
+ * */
+int _http_response_generate_and_send(http_t *http, int status, const char *body, size_t body_len);
+
+/*
  * All "public" functions avaliable to project
  * */
 
-static int _problem(char *buf, size_t n, int status, const char *detail) {
+static int _message(char *buf, size_t n, int status, const char *detail) {
   return snprintf(buf, n, "{\"message\":\"%s\",\"status\":%d}", detail, status);
 }
 
