@@ -13,7 +13,10 @@
 
 // the pipelines each connection will use
 static pool_t _pipelines_pool;
+
+static pipeline_t _pipeline_http_setup;
 static module_t **_default_http_modules;
+
 /*
  * The open function to protocol HTTP
  * will transform in generic struct to modules
@@ -46,7 +49,7 @@ int module_http_on_open(http_t *http) {
 int module_http_on_next(http_t *http) {
   logger_debug("module_http_on_next: http=%p", (void *)http);
   pipeline_t *pipeline = http->modules_ctx;
-  return module_pipeline_on_next(pipeline);
+  return module_pipeline_on_next(pipeline, M_ON_EXECUTE);
 }
 
 int module_http_on_close(http_t *http) {
@@ -72,7 +75,7 @@ int module_http_on_reset(http_t *http) {
 /*
  * Will execute the pipeline logic
  */
-int module_pipeline_on_next(pipeline_t *pipeline) {
+int module_pipeline_on_next(pipeline_t *pipeline, module_e hook) {
 
   logger_debug("module_pipeline_on_next: pipeline=%p current=%d", (void *)pipeline, (int)pipeline->current);
 
@@ -82,8 +85,8 @@ int module_pipeline_on_next(pipeline_t *pipeline) {
   while (module != NULL) {
     logger_debug("module_pipeline_on_next: running module[%d]=%s", index, module->name ? module->name : "(null)");
 
-    if (module->on_execute) {
-      int r = module->on_execute(&pipeline->context);
+    if (module->hooks[hook]) {
+      int r = module->hooks[hook](&pipeline->context);
       if (r != BROOK_OK) {
         pipeline->current = index;
         return r;
@@ -110,5 +113,12 @@ int modules_setup(module_t **http_modules) {
 
   _default_http_modules = http_modules;
 
-  return BROOK_OK;
+  _pipeline_http_setup = (pipeline_t){
+      .current = 0,
+      .context = NULL,
+      .modules = _default_http_modules,
+  };
+
+  // when this call append we assume all modules load will if need I/O actions will block, because at this level the server is not start the work so can be block
+  return module_pipeline_on_next(&_pipeline_http_setup, M_ON_SETUP);
 }

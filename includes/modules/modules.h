@@ -11,10 +11,17 @@ typedef struct {
 /*
  *  The struct the module file will create to add them in hooks
  */
+
+typedef enum {
+  M_ON_SETUP,
+  M_ON_EXECUTE,
+  M_ON_CLOSE,
+  M_COUNT,
+} module_e;
+
 typedef struct {
   const char *name;
-  int (*on_execute)(message_t *message);
-  int (*on_close)(message_t *http);
+  int (*hooks[M_COUNT])(message_t *message);
 } module_t;
 
 /*
@@ -38,7 +45,7 @@ int module_http_on_next(http_t *http);
 int module_http_on_close(http_t *http);
 int module_http_on_reset(http_t *http);
 
-int module_pipeline_on_next(pipeline_t *pipeline);
+int module_pipeline_on_next(pipeline_t *pipeline, module_e hook);
 
 int modules_setup(module_t **http_modules);
 

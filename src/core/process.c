@@ -41,18 +41,21 @@ static http_dispatch_t _http_dispatch = {
 
 static module_t gatekeeper = {
     .name = "Gatekeeper",
-    .on_execute = gatekeeper_on_execute,
-    .on_close = NULL,
+    .hooks[M_ON_SETUP] = gatekeeper_on_setup,
+    .hooks[M_ON_EXECUTE] = gatekeeper_on_execute,
+    .hooks[M_ON_CLOSE] = NULL,
 };
 static module_t session = {
     .name = "Session",
-    .on_execute = NULL,
-    .on_close = NULL,
+    .hooks[M_ON_SETUP] = NULL,
+    .hooks[M_ON_EXECUTE] = NULL,
+    .hooks[M_ON_CLOSE] = NULL,
 };
 static module_t jobs = {
     .name = "Jobs",
-    .on_execute = NULL,
-    .on_close = NULL,
+    .hooks[M_ON_SETUP] = NULL,
+    .hooks[M_ON_EXECUTE] = NULL,
+    .hooks[M_ON_CLOSE] = NULL,
 };
 
 static module_t *_default_http_modules[] = {&gatekeeper, &session, &jobs, NULL};
