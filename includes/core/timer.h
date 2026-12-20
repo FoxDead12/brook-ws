@@ -1,5 +1,6 @@
 #ifndef TIMER_H
 #define TIMER_H
+#include "core/poll.h"
 #include <stdint.h>
 #include <time.h>
 

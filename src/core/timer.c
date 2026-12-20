@@ -29,3 +29,12 @@ int timer_arm(timer_t *timer, uint64_t timeout_ns) {
 
   return BROOK_OK;
 }
+
+int timer_dismar(timer_t *timer) {
+
+  timer->timeout_ns = 0;
+  timer->start_ns = 0;
+  timer->end_ns = 0;
+
+  return BROOK_OK;
+}
