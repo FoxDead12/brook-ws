@@ -11,6 +11,7 @@ int queue_alloc(queue_t *queue, size_t size_of) {
       .pool = NULL,
       .head = NULL,
       .tail = NULL,
+      .on_compare = NULL,
   };
 
   // we assume a good start is 1024 prealocated items
@@ -28,9 +29,52 @@ int queue_alloc(queue_t *queue, size_t size_of) {
   return BROOK_OK;
 }
 
-int queue_push(queue_t *queue, void *item) {
+int queue_push(queue_t *queue, void *i) {
 
-  queue_item_t *queue_item = item;
+  if (queue == NULL || i == NULL || queue->on_compare == NULL) {
+    return BROOK_ERROR;
+  }
+
+  queue_item_t *item = (queue_item_t *)i;
+  item->next = NULL;
+
+  if (queue->head == NULL) {
+    queue->head = item;
+    queue->tail = item;
+    item->next = NULL;
+    return BROOK_OK;
+  }
+
+  // check the first element of queue
+  queue_item_t *previous = NULL;
+  queue_item_t *current = queue->head;
+
+  // will move the pointer to find the position to insert the item
+  while (current != NULL && queue->on_compare(current, item) < 0) {
+    previous = current;
+    current = current->next;
+  }
+
+  // assume the new item
+  item->next = current;
+
+  // is the first element in queue just add
+  if (previous == NULL) {
+    queue->head = item;
+  } else {
+    // make the previous point to new item and new item will point to current
+    previous->next = item;
+  }
+
+  // if current is null is because the new item is the last in queue
+  if (current == NULL) {
+    queue->tail = item;
+  }
+
+  return BROOK_OK;
+}
+
+int queue_pop(queue_t *queue, void *i) {
 
   return BROOK_OK;
 }

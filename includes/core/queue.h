@@ -11,6 +11,7 @@ typedef struct {
   pool_t *pool;
   queue_item_t *head;
   queue_item_t *tail;
+  int (*on_compare)(void *a, void *b);
 } queue_t;
 
 #endif // !QUEUE_H
