@@ -33,6 +33,7 @@ void poll_setup(void) {
 
 /*
  * Start the logic off the layer start listening the OS evetns
+ * TODO: need add the events queue to be possible add events
  */
 int poll_start(void) {
 
