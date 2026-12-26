@@ -1,29 +1,24 @@
 #ifndef EVENTS_H
 #define EVENTS_H
-#include "core/connection.h"
-#include <stddef.h>
+#include "core/queue.h"
+
+/*
+ * This is not a layer is a dependency, will be used in all server (connections, modules, protocols)
+ * but the poll will use to run the events queue
+ */
 
 typedef struct {
-  connection_t *con;
+  void *ctx;
+  int (*on_call)(void *ctx);
 } event_t;
 
 /*
- * Whe fire a event will execute some code
- * this will cleaver the abstraction layer
- */
-typedef struct {
-  int (*on_data)(void *ctx);
-  int (*on_write)(void *ctx);
-  int (*on_close)(void *ctx);
-} event_handler_t;
+ * All "private" functions
+ * */
 
 /*
- * Will use a chain of events handler
- */
-typedef struct {
-  const char *name;
-  event_handler_t *handlers;
-  size_t len;
-} pipeline_t;
+ * All "public" functions avaliable to project
+ * */
+int events_setup(void);
 
 #endif // EVENTS_H

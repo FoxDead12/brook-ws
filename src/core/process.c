@@ -1,13 +1,12 @@
 #include "core/process.h"
 #include "core/connection.h"
+#include "core/events.h"
 #include "core/poll.h"
 #include "core/pool.h"
 #include "core/socket.h"
 #include "core/types.h"
 #include "http/http.h"
 #include "modules/modules.h"
-#include <stdio.h>
-
 /*
  *
  * LAYER 2 CALL
@@ -66,6 +65,9 @@ static module_t *_default_http_modules[] = {&gatekeeper, &session, &jobs, NULL};
  * configurations to code
  */
 int process_start(void) {
+
+  // setup the dependecy events
+  events_setup();
 
   // setup the layer of poll, must be before the others add fds
   poll_setup();
