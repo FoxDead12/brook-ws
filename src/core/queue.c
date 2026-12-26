@@ -71,10 +71,46 @@ int queue_push(queue_t *queue, void *i) {
     queue->tail = item;
   }
 
+  logger_debug("queue_push: ok (item=%p, position=%s)", (void *)item, previous == NULL ? "head" : (current == NULL ? "tail" : "middle"));
+
   return BROOK_OK;
 }
 
 int queue_pop(queue_t *queue, void *i) {
+
+  if (queue == NULL || i == NULL) {
+    return BROOK_ERROR;
+  }
+
+  queue_item_t *previous = NULL;
+  queue_item_t *current = queue->head;
+  queue_item_t *item = (queue_item_t *)i;
+
+  // will iterate the queue to find the indicate ite
+  // // will iterate the queue to find the indicate itemm
+  while (current != NULL && current != item) {
+    previous = current;
+    current = current->next;
+  }
+
+  if (current == NULL) {
+    return BROOK_ERROR;
+  }
+
+  if (previous == NULL) {
+    queue->head = current->next;
+  } else {
+    previous->next = current->next;
+  }
+
+  if (current == queue->tail) {
+    queue->tail = previous;
+  }
+
+  // clean the item removed from queue
+  current->next = NULL;
+
+  logger_debug("queue_pop: ok (item=%p)", (void *)item);
 
   return BROOK_OK;
 }

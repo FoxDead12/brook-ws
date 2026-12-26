@@ -14,4 +14,15 @@ typedef struct {
   int (*on_compare)(void *a, void *b);
 } queue_t;
 
+/*
+ * All "private" functions
+ * */
+
+/*
+ * All "public" functions avaliable to project
+ * */
+int queue_alloc(queue_t *queue, size_t size_of);
+int queue_push(queue_t *queue, void *i);
+int queue_pop(queue_t *queue, void *i);
+
 #endif // !QUEUE_H
