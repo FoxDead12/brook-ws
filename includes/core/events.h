@@ -1,6 +1,6 @@
 #ifndef EVENTS_H
 #define EVENTS_H
-#include "core/queue.h"
+#include "core/timer.h"
 
 /*
  * This is not a layer is a dependency, will be used in all server (connections, modules, protocols)
@@ -8,6 +8,7 @@
  */
 
 typedef struct {
+  tim3r_t timer;
   void *ctx;
   int (*on_call)(void *ctx);
 } event_t;

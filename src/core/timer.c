@@ -21,7 +21,7 @@ uint64_t _current_time_ns(void) {
   return timer_seconds_to_ns(time.tv_sec) + time.tv_nsec;
 }
 
-int timer_arm(timer_t *timer, uint64_t timeout_ns) {
+int timer_arm(tim3r_t *timer, uint64_t timeout_ns) {
 
   timer->timeout_ns = timeout_ns;
   timer->start_ns = _current_time_ns();
@@ -30,7 +30,7 @@ int timer_arm(timer_t *timer, uint64_t timeout_ns) {
   return BROOK_OK;
 }
 
-int timer_dismar(timer_t *timer) {
+int timer_dismar(tim3r_t *timer) {
 
   timer->timeout_ns = 0;
   timer->start_ns = 0;

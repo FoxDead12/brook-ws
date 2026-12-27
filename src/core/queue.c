@@ -3,22 +3,26 @@
 #include "core/logger.h"
 #include "core/pool.h"
 #include "core/types.h"
+#include <_time.h>
+#include <netinet/in.h>
 #include <stddef.h>
+#include <string.h>
 
 int queue_alloc(queue_t *queue, size_t size_of) {
 
   *queue = (queue_t){
-      .pool = NULL,
+      .pool = {0},
       .head = NULL,
       .tail = NULL,
       .on_compare = NULL,
+      .element_size = size_of,
   };
 
   // we assume a good start is 1024 prealocated items
   // the pool will prealocate each item of queue in memory and when is necessary to use will add to queue
-  size_t size = sizeof(queue_item_t) + size_of;
+  size_t size = sizeof(queue_node_t) + size_of;
   int amount = 1024;
-  int rc = pool_alloc(queue->pool, size, amount);
+  int rc = pool_alloc(&queue->pool, size, amount);
 
   if (rc != BROOK_OK) {
     return rc;
@@ -29,28 +33,44 @@ int queue_alloc(queue_t *queue, size_t size_of) {
   return BROOK_OK;
 }
 
-int queue_push(queue_t *queue, void *i) {
+void *queue_push(queue_t *queue, const void *src) {
 
-  if (queue == NULL || i == NULL || queue->on_compare == NULL) {
-    return BROOK_ERROR;
+  if (queue == NULL || src == NULL || queue->on_compare == NULL) {
+    return NULL;
   }
 
-  queue_item_t *item = (queue_item_t *)i;
+  // we receive a pointer to a static object in stack we need copy to ouwer queue
+  queue_node_t *item = pool_acquire(&queue->pool);
+
+  if (item == NULL) {
+    return NULL;
+  }
+
   item->next = NULL;
+
+  // here is where the struct start
+  void *data = (item + 1);
+
+  // will copy the memory will pass from the stack to heap
+  // the function assume the current void* i is the same size of queue
+  memcpy(data, src, queue->element_size);
 
   if (queue->head == NULL) {
     queue->head = item;
     queue->tail = item;
     item->next = NULL;
-    return BROOK_OK;
+    return data;
   }
 
   // check the first element of queue
-  queue_item_t *previous = NULL;
-  queue_item_t *current = queue->head;
+  queue_node_t *previous = NULL;
+  queue_node_t *current = queue->head;
+
+  void *data_current = (current + 1);
+  void *data_item = (item + 1);
 
   // will move the pointer to find the position to insert the item
-  while (current != NULL && queue->on_compare(current, item) < 0) {
+  while (current != NULL && queue->on_compare(data_current, data_item) < 0) {
     previous = current;
     current = current->next;
   }
@@ -73,18 +93,20 @@ int queue_push(queue_t *queue, void *i) {
 
   logger_debug("queue_push: ok (item=%p, position=%s)", (void *)item, previous == NULL ? "head" : (current == NULL ? "tail" : "middle"));
 
-  return BROOK_OK;
+  return data;
 }
 
-int queue_pop(queue_t *queue, void *i) {
+int queue_pop(queue_t *queue, const void *dest) {
 
-  if (queue == NULL || i == NULL) {
+  if (queue == NULL || dest == NULL) {
     return BROOK_ERROR;
   }
 
-  queue_item_t *previous = NULL;
-  queue_item_t *current = queue->head;
-  queue_item_t *item = (queue_item_t *)i;
+  queue_node_t *previous = NULL;
+  queue_node_t *current = queue->head;
+
+  // we receive the data pointer now convert to queue node
+  queue_node_t *item = (queue_node_t *)dest - 1;
 
   // will iterate the queue to find the indicate ite
   // // will iterate the queue to find the indicate itemm
@@ -109,6 +131,8 @@ int queue_pop(queue_t *queue, void *i) {
 
   // clean the item removed from queue
   current->next = NULL;
+
+  pool_release(&queue->pool, item);
 
   logger_debug("queue_pop: ok (item=%p)", (void *)item);
 

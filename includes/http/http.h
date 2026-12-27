@@ -3,7 +3,6 @@
 #include "core/buffer.h"
 #include "core/connection.h"
 #include "core/str.h"
-#include "core/timer.h"
 #include "core/types.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -123,7 +122,6 @@ typedef struct {
 } http_dispatch_t;
 
 typedef struct http_s {
-  timer_t timer;
   connection_t *con;
   http_request_t req;
   http_parser_t parser;

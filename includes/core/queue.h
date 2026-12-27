@@ -3,15 +3,22 @@
 
 #include "core/pool.h"
 
-typedef struct queue_item_s {
-  struct queue_item_s *next;
-} queue_item_t;
+typedef struct queue_node_s {
+  struct queue_node_s *next;
+} queue_node_t;
 
 typedef struct {
-  pool_t *pool;
-  queue_item_t *head;
-  queue_item_t *tail;
+  // struct to manage memory
+  pool_t pool;
+
+  // pointers of list
+  queue_node_t *head;
+  queue_node_t *tail;
+
+  // a function used to make the order by in queue
   int (*on_compare)(void *a, void *b);
+
+  size_t element_size;
 } queue_t;
 
 /*
@@ -22,7 +29,7 @@ typedef struct {
  * All "public" functions avaliable to project
  * */
 int queue_alloc(queue_t *queue, size_t size_of);
-int queue_push(queue_t *queue, void *i);
-int queue_pop(queue_t *queue, void *i);
+void *queue_push(queue_t *queue, const void *src);
+int queue_pop(queue_t *queue, const void *dest);
 
 #endif // !QUEUE_H
